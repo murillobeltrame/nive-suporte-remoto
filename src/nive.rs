@@ -6,6 +6,11 @@ use base::config::keys;
 use hbb_common::config;
 use std::sync::atomic::{AtomicBool, Ordering};
 
+// No Mac o nome vira caminho de aplicativo e rótulo de serviço em scripts do RustDesk que não
+// aceitam espaço. O nome com espaço aparece no Finder e nos Ajustes pelo CFBundleDisplayName.
+#[cfg(target_os = "macos")]
+pub const APP_NAME: &str = "SuporteNive";
+#[cfg(not(target_os = "macos"))]
 pub const APP_NAME: &str = "Suporte Nive";
 pub const SERVER: &str = "suporte.nivesistemas.com.br";
 pub const PUBLIC_KEY: &str = "cjUlV4XJm44hHYFjMfJwpihw+67PvQbKT4qdSKJU6s4=";
@@ -61,6 +66,30 @@ pub fn translate(name: &str) -> Option<String> {
              relógio e abre junto com o Windows. A Nive só conecta depois que você clicar em Aceitar."
                 .to_owned(),
         ),
+        #[cfg(target_os = "macos")]
+        "config_screen" => Some(
+            "Falta liberar a tela. Clique em Configurar, ligue o Suporte Nive em Gravação de Tela \
+             e abra o programa de novo."
+                .to_owned(),
+        ),
+        #[cfg(target_os = "macos")]
+        "config_acc" => Some(
+            "Falta liberar o mouse e o teclado. Clique em Configurar e ligue o Suporte Nive em \
+             Acessibilidade."
+                .to_owned(),
+        ),
+        #[cfg(target_os = "macos")]
+        "config_input" => Some(
+            "Falta liberar o teclado. Clique em Configurar e ligue o Suporte Nive em \
+             Monitoramento de Entrada."
+                .to_owned(),
+        ),
+        #[cfg(target_os = "macos")]
+        "install_daemon_tip" => Some(
+            "Quer o Suporte Nive sempre à mão? Clique em Instalar: ele abre junto com o Mac. \
+             A Nive só conecta depois que você clicar em Aceitar."
+                .to_owned(),
+        ),
         _ => None,
     }
 }
@@ -87,6 +116,16 @@ fn parse_store_token(exe_name: &str) -> Option<String> {
     (token.len() >= 16).then_some(token)
 }
 
+/// No Mac o instalador (`SuporteNive_<código>.pkg`) grava o próprio nome neste arquivo.
+#[cfg(target_os = "macos")]
+const STORE_FILE: &str = "/Library/Application Support/SuporteNive/loja";
+
+#[cfg(target_os = "macos")]
+fn exe_store_token() -> Option<String> {
+    parse_store_token(std::fs::read_to_string(STORE_FILE).ok()?.trim())
+}
+
+#[cfg(not(target_os = "macos"))]
 fn exe_store_token() -> Option<String> {
     // No executável empacotado, o nome original chega por esta variável.
     let name = std::env::var("RUSTDESK_APPNAME").ok().or_else(|| {
@@ -104,7 +143,11 @@ fn is_installed() -> bool {
     {
         crate::platform::is_installed()
     }
-    #[cfg(not(windows))]
+    #[cfg(target_os = "macos")]
+    {
+        crate::platform::is_installed_daemon(false)
+    }
+    #[cfg(not(any(windows, target_os = "macos")))]
     {
         false
     }
@@ -171,6 +214,9 @@ pub fn start_checkin() {
     }
     hbb_common::tokio::spawn(async move {
         loop {
+            #[cfg(target_os = "macos")]
+            let token = exe_store_token().unwrap_or_default();
+            #[cfg(not(target_os = "macos"))]
             let token = config::Config::get_option(STORE_TOKEN_OPTION);
             let id = config::Config::get_id();
             if !token.is_empty() && !id.is_empty() {
@@ -199,6 +245,11 @@ mod tests {
             parse_store_token(&format!("SuporteNive_{token} (1).exe")),
             Some(token.to_owned())
         );
+        assert_eq!(
+            parse_store_token(&format!("/Users/x/Downloads/SuporteNive_{token} (1).pkg")),
+            Some(token.to_owned())
+        );
+        assert_eq!(parse_store_token("SuporteNive.pkg"), None);
         assert_eq!(parse_store_token("SuporteNive.exe"), None);
         assert_eq!(parse_store_token("rustdesk.exe"), None);
     }
