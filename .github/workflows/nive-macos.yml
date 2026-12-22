@@ -5,6 +5,11 @@ name: Suporte Nive · Mac
 
 on:
   workflow_dispatch:
+  pull_request:
+    paths:
+      - "nive/macos/**"
+      - "src/nive.rs"
+      - ".github/workflows/nive-macos.yml"
   push:
     tags:
       - "nive-*"
