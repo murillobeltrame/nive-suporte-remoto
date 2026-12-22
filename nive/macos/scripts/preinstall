@@ -1,0 +1,4 @@
+#!/bin/bash
+# Fecha a versão aberta antes de trocar o aplicativo.
+/usr/bin/pkill -x SuporteNive || true
+exit 0

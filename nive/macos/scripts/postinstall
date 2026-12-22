@@ -1,0 +1,19 @@
+#!/bin/bash
+# $1 é o caminho do .pkg. O ERP entrega o arquivo como SuporteNive_<código da loja>.pkg e o
+# programa lê o código daqui (src/nive.rs, STORE_FILE).
+store_dir="/Library/Application Support/SuporteNive"
+name="$(basename "$1")"
+if [[ "$name" =~ ^SuporteNive_[0-9a-f]+-[0-9a-f]+ ]]; then
+  mkdir -p "$store_dir"
+  printf '%s\n' "${BASH_REMATCH[0]}" > "$store_dir/loja"
+  chmod 755 "$store_dir"
+  chmod 644 "$store_dir/loja"
+fi
+
+# Sem usuário na tela (instalação por linha de comando) não há o que abrir.
+user="$(/usr/bin/stat -f %Su /dev/console)"
+if [ -n "$user" ] && [ "$user" != "root" ]; then
+  uid="$(/usr/bin/id -u "$user")"
+  /bin/launchctl asuser "$uid" /usr/bin/sudo -u "$user" /usr/bin/open "/Applications/SuporteNive.app" || true
+fi
+exit 0

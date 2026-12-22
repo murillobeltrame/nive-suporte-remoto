@@ -45,6 +45,20 @@ O build leva perto de uma hora na primeira vez (depois o cache ajuda).
 O executável não é assinado: o Windows mostra o aviso do SmartScreen ("Executar assim mesmo")
 até a Nive ter um certificado de assinatura de código.
 
+## Suporte Nive para Mac
+
+Workflow **Suporte Nive · Mac** (`.github/workflows/nive-macos.yml`). Gera dois instaladores:
+`SuporteNive-Mac.pkg` (chip Apple, macOS 12.3 ou mais novo) e `SuporteNive-Mac-Intel.pkg`.
+
+- `nive/macos/package.sh` troca nome, identificador e ícone do aplicativo compilado e monta o
+  `.pkg`. O projeto do Xcode fica igual ao original.
+- O ERP entrega o arquivo como `SuporteNive_<código da loja>.pkg`. O `postinstall` grava o nome em
+  `/Library/Application Support/SuporteNive/loja`, de onde o programa lê o código da loja.
+- O nome interno é `SuporteNive`, sem espaço: os scripts do RustDesk não aceitam espaço no Mac.
+- Não há assinatura da Apple. Na primeira abertura é preciso liberar o instalador em Ajustes do
+  Sistema → Privacidade e Segurança → Abrir Mesmo Assim. Sem ela, o macOS também pede de novo as
+  permissões de Gravação de Tela e Acessibilidade a cada versão instalada.
+
 ## Como o lojista usa
 
 1. Baixa o `SuporteNive.exe` pelo ERP (Ajuda → Suporte remoto).
